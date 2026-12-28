@@ -1,0 +1,30 @@
+name: CI
+'on':
+  push:
+    branches:
+    - main
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    shell: bash
+jobs:
+  cpp:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      with:
+        persist-credentials: false
+    - name: Compile with strict warnings
+      run: |
+        g++ -std=c++17 -Wall -Wextra -Wpedantic -Werror firewall.cpp -o program
+    - name: Smoke test
+      run: |
+        printf '4\n' | timeout 5s ./program > result.txt
+        grep -F '4. Exit' result.txt
